@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>To-Do List App</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        background-color: #f9f9f9;
+      }
+
+      h2 {
+        color: #333;
+      }
+
+      input,
+      button {
+        padding: 6px;
+        margin: 5px;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 80%;
+        margin-top: 20px;
+        background-color: white;
+      }
+
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: center;
+      }
+
+      th {
+        background-color: #f2f2f2;
+      }
+
+      tr.completed td {
+        text-decoration: line-through;
+        color: gray;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>To-Do List App ✅</h2>
+
+    <input type="text" id="title" placeholder="Task title" />
+    <input type="text" id="description" placeholder="Task description" />
+    <button onclick="addTask()">Add Task</button>
+
+    <table id="taskTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Title</th>
+          <th>Description</th>
+          <th>Completed</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Tasks will appear here -->
+      </tbody>
+    </table>
+
+    <script>
+      const apiUrl = "http://localhost:8080/api/tasks";
+
+      window.onload = loadTasks;
+
+      async function loadTasks() {
+        const res = await fetch(apiUrl);
+        const tasks = await res.json();
+
+        const tbody = document.querySelector("#taskTable tbody");
+        tbody.innerHTML = "";
+
+        tasks.forEach((task) => {
+          const row = document.createElement("tr");
+          if (task.completed) row.classList.add("completed");
+
+          row.innerHTML = `
+            <td>${task.id}</td>
+            <td>${task.title}</td>
+            <td>${task.description}</td>
+            <td>
+              <input type="checkbox" ${
+                task.completed ? "checked" : ""
+              } onchange="toggleCompleted(${task.id}, this.checked)">
+            </td>
+            <td>
+              <button onclick="editTask(${task.id})">Edit</button>
+              <button onclick="deleteTask(${task.id})">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+
+      async function addTask() {
+        const title = document.getElementById("title").value;
+        const description = document.getElementById("description").value;
+
+        await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, description, completed: false }),
+        });
+
+        loadTasks();
+      }
+
+      async function deleteTask(id) {
+        await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+        loadTasks();
+      }
+
+      async function editTask(id) {
+        const newTitle = prompt("Enter new title:");
+        const newDescription = prompt("Enter new description:");
+
+        const task = await fetch(`${apiUrl}/${id}`).then((res) => res.json());
+        task.title = newTitle;
+        task.description = newDescription;
+
+        await fetch(`${apiUrl}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(task),
+        });
+
+        loadTasks();
+      }
+
+      async function toggleCompleted(id, completed) {
+        const task = await fetch(`${apiUrl}/${id}`).then((res) => res.json());
+        task.completed = completed;
+
+        await fetch(`${apiUrl}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(task),
+        });
+
+        loadTasks();
+      }
+    </script>
+  </body>
+</html>
